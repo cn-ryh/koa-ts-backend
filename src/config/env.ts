@@ -11,6 +11,9 @@ const envSchema = z.object({
     .enum(["true", "false"])
     .default("false")
     .transform((value) => value === "true"),
+  JWT_SECRET: z.string().min(32).default("campus-market-dev-secret-change-me-2026"),
+  TOKEN_TTL_SECONDS: z.coerce.number().int().min(1).default(86400),
+  PAYMENT_DELAY_MS: z.coerce.number().int().min(0).default(2500),
 });
 
 const parsed = envSchema.safeParse(process.env);

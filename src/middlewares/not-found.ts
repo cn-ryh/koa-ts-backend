@@ -1,4 +1,5 @@
 import type { Middleware } from "koa";
+import { ErrorCode } from "../utils/error-codes.js";
 
 export function notFound(): Middleware {
   return async (ctx) => {
@@ -8,12 +9,9 @@ export function notFound(): Middleware {
 
     ctx.status = 404;
     ctx.body = {
-      success: false,
-      error: {
-        code: "NOT_FOUND",
-        message: `Route ${ctx.method} ${ctx.path} not found`,
-      },
-      requestId: ctx.state.requestId,
+      code: ErrorCode.NOT_FOUND,
+      message: `接口 ${ctx.method} ${ctx.path} 不存在`,
+      data: null,
     };
   };
 }

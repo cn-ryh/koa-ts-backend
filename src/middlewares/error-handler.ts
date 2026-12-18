@@ -1,6 +1,8 @@
 import type { Middleware } from "koa";
 import { logger } from "../config/logger.js";
 import { AppError } from "../utils/app-error.js";
+import { ErrorCode } from "../utils/error-codes.js";
+import { z } from "zod";
 
 interface HttpError extends Error {
   status: number;
@@ -15,28 +17,20 @@ function isHttpError(error: unknown): error is HttpError {
   );
 }
 
-function statusCodeToErrorCode(status: number): string {
+function statusCodeToErrorCode(status: number): number {
   switch (status) {
     case 400:
-      return "BAD_REQUEST";
+      return ErrorCode.BAD_REQUEST;
     case 401:
-      return "UNAUTHORIZED";
+      return ErrorCode.UNAUTHORIZED;
     case 403:
-      return "FORBIDDEN";
+      return ErrorCode.FORBIDDEN;
     case 404:
-      return "NOT_FOUND";
+      return ErrorCode.NOT_FOUND;
     case 405:
-      return "METHOD_NOT_ALLOWED";
-    case 409:
-      return "CONFLICT";
-    case 413:
-      return "PAYLOAD_TOO_LARGE";
-    case 415:
-      return "UNSUPPORTED_MEDIA_TYPE";
-    case 422:
-      return "UNPROCESSABLE_ENTITY";
+      return ErrorCode.METHOD_NOT_ALLOWED;
     default:
-      return status >= 500 ? "INTERNAL_SERVER_ERROR" : "REQUEST_ERROR";
+      return status >= 500 ? ErrorCode.INTERNAL_ERROR : status * 100;
   }
 }
 
@@ -45,19 +39,25 @@ function normalizeError(error: unknown): AppError {
     return error;
   }
 
+  if (error instanceof z.ZodError) {
+    return new AppError(400, ErrorCode.BAD_REQUEST, "请求参数不合法", {
+      ...z.flattenError(error),
+    });
+  }
+
+  if (error instanceof SyntaxError && isHttpError(error) && error.status === 400) {
+    return new AppError(400, ErrorCode.BAD_REQUEST, "请求体必须是合法 JSON");
+  }
+
   if (isHttpError(error)) {
     const status = error.status >= 400 && error.status < 600 ? error.status : 500;
     const message =
-      error.expose && error.message
-        ? error.message
-        : status >= 500
-          ? "Internal server error"
-          : "Request failed";
+      error.expose && error.message ? error.message : status >= 500 ? "服务器内部错误" : "请求失败";
 
     return new AppError(status, statusCodeToErrorCode(status), message);
   }
 
-  return new AppError(500, "INTERNAL_SERVER_ERROR", "Internal server error");
+  return new AppError(500, ErrorCode.INTERNAL_ERROR, "服务器内部错误");
 }
 
 export function errorHandler(): Middleware {
@@ -82,13 +82,9 @@ export function errorHandler(): Middleware {
 
       ctx.status = appError.status;
       ctx.body = {
-        success: false,
-        error: {
-          code: appError.code,
-          message: appError.message,
-          ...(appError.details !== undefined ? { details: appError.details } : {}),
-        },
-        requestId: ctx.state.requestId,
+        code: appError.code,
+        message: appError.message,
+        data: null,
       };
     }
   };

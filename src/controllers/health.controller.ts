@@ -3,8 +3,9 @@ import { sendSuccess } from "../utils/response.js";
 
 export const getRoot: Middleware = (ctx) => {
   sendSuccess(ctx, {
-    name: "koa-ts-backend",
+    name: "campus-market",
     version: "0.1.0",
+    description: "校园好物市集后端 API",
     documentation: "/health",
   });
 };
@@ -19,11 +20,18 @@ export const getHealth: Middleware = (ctx) => {
 
 export const getApiInfo: Middleware = (ctx) => {
   sendSuccess(ctx, {
-    name: "koa-ts-backend",
+    name: "campus-market",
     version: "0.1.0",
+    description: "校园好物市集后端 API",
     endpoints: {
       health: "/health",
-      users: "/api/v1/users",
+      accounts: "/api/accounts",
+      buyers: "/api/buyers",
+      sellers: "/api/sellers",
+      products: "/api/products",
+      orders: "/api/orders",
+      payments: "/api/payments",
+      reset: "/api/_reset",
     },
   });
 };
